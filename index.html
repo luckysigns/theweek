@@ -172,7 +172,7 @@
   <div id="habits"></div>
   <div class="addrow">
     <input type="text" id="hName" placeholder="New habit (e.g. workout)">
-    <input type="number" class="num" id="hTarget" min="1" max="14" value="3" title="times per week">
+    <input type="number" class="num" id="hTarget" min="1" max="14" value="1" title="times per week">
     <button class="addbtn" onclick="addHabit()">Add</button>
   </div>
 
@@ -304,7 +304,7 @@ window.addHabit=async function(){
   const n=document.getElementById('hName'),t=document.getElementById('hTarget');
   if(!n.value.trim())return;
   const row={ user_id:user.id, name:n.value.trim(), target:Math.max(1,Math.min(14,+t.value||1)), count:0, sort:state.habits.length };
-  n.value=''; t.value=3; setSync('saving');
+  n.value=''; t.value=1; setSync('saving');
   const { data, error }=await sb.from('wt_habits').insert(row).select().single();
   setSync(error?'error':'');
   if(data){ state.habits.push(data); render(); n.focus(); }
