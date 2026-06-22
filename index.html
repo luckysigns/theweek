@@ -41,6 +41,8 @@
     background: var(--ink); color: var(--paper); border: none; border-radius: 10px; cursor: pointer;
   }
   .auth button:hover { background: var(--accent); }
+  .auth button:disabled { background: var(--paper-2); color: var(--muted); cursor: default; }
+  .auth button:disabled:hover { background: var(--paper-2); }
   .auth .msg { margin-top: 16px; font-size: 13.5px; color: var(--green); min-height: 18px; }
   .auth .msg.err { color: var(--accent); }
 
@@ -136,7 +138,7 @@
   <h1>The <em>Week</em></h1>
   <p>Sign in to sync across your devices.</p>
   <input type="email" id="email" placeholder="you@email.com" autocomplete="email">
-  <button onclick="sendLink()">Send magic link</button>
+  <button id="sendBtn" onclick="sendLink()">Send magic link</button>
   <div class="msg" id="authMsg"></div>
 </div>
 
@@ -207,11 +209,18 @@ function setSync(st){ const d=document.getElementById('syncdot'); if(d) d.classN
 
 window.sendLink = async function(){
   const email=document.getElementById('email').value.trim();
+  const btn=document.getElementById('sendBtn');
   const msg=document.getElementById('authMsg'); msg.className='msg'; msg.textContent='';
   if(!email){ msg.className='msg err'; msg.textContent='Enter your email first.'; return; }
+  btn.disabled=true; btn.textContent='Sending…';
   const { error }=await sb.auth.signInWithOtp({ email, options:{ emailRedirectTo: window.location.href.split('#')[0] } });
-  if(error){ msg.className='msg err'; msg.textContent=error.message; }
-  else { msg.textContent='Check your email for the sign-in link.'; }
+  if(error){
+    msg.className='msg err'; msg.textContent=error.message;
+    btn.disabled=false; btn.textContent='Send magic link';
+  } else {
+    msg.textContent='Check your email for the sign-in link.';
+    btn.textContent='Link sent';
+  }
 };
 window.signOut = async function(){ await sb.auth.signOut(); location.reload(); };
 
