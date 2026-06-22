@@ -79,6 +79,9 @@
   .tick:active { transform: scale(0.92); }
   .tick .count { font-weight: 600; }
   .tick.full { background: var(--green); border-color: var(--green); color: #fff; }
+  .tick.over { background: var(--green); border-color: var(--green); color: #fff; }
+  .tick.over .count { font-size: 15px; }
+  .over { font-size: 11px; font-weight: 600; color: var(--green); margin-left: 3px; align-self: center; }
   .habit-body { flex: 1; min-width: 0; }
   .habit-name { font-size: 16px; font-weight: 500; cursor: text; border-radius: 4px; padding: 1px 4px; margin: -1px -4px; }
   .habit-name:hover { background: var(--paper-2); }
@@ -88,7 +91,7 @@
   .inline-edit { font-family: inherit; font-size: 16px; font-weight: 500; color: var(--ink); border: 1px solid var(--accent); border-radius: 6px; padding: 4px 8px; background: var(--paper); width: 100%; }
   .inline-edit:focus { outline: none; }
   .inline-edit.small { width: 56px; font-size: 13px; font-weight: 400; }
-  .dots { display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; }
+  .dots { display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; align-items: center; }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--paper-2); }
   .dot.on { background: var(--accent); }
   .minus { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; opacity: 0; transition: opacity 0.2s; }
@@ -282,7 +285,7 @@ async function persist(promise){
   catch(e){ setSync('error'); }
 }
 
-window.bump=function(hid){ const h=state.habits.find(x=>x.id===hid); if(h.count<h.target){ h.count++; render(); persist(sb.from('wt_habits').update({count:h.count}).eq('id',hid)); } };
+window.bump=function(hid){ const h=state.habits.find(x=>x.id===hid); h.count++; render(); persist(sb.from('wt_habits').update({count:h.count}).eq('id',hid)); };
 window.unbump=function(hid){ const h=state.habits.find(x=>x.id===hid); if(h.count>0){ h.count--; render(); persist(sb.from('wt_habits').update({count:h.count}).eq('id',hid)); } };
 window.delHabit=function(hid){ state.habits=state.habits.filter(x=>x.id!==hid); render(); persist(sb.from('wt_habits').delete().eq('id',hid)); };
 window.addHabit=async function(){
@@ -346,13 +349,16 @@ function render(){
   if(!state.habits.length) hc.innerHTML='<div class="empty">No habits yet. Add one below.</div>';
   state.habits.forEach(h=>{
     const full=h.count>=h.target;
+    const over=h.count>h.target;
     const el=document.createElement('div'); el.className='habit'+(full?' done':'');
-    const dots=Array.from({length:h.target},(_,i)=>`<span class="dot ${i<h.count?'on':''}"></span>`).join('');
+    const dots=Array.from({length:h.target},(_,i)=>`<span class="dot ${i<h.count?'on':''}"></span>`).join('')
+      + (over?`<span class="over">+${h.count-h.target}</span>`:'');
+    const tickInner = over ? `<span class="count">${h.count}</span>` : (full ? '✓' : `<span class="count">${h.count}</span>`);
     el.innerHTML=`
-      <button class="tick ${full?'full':''}" onclick="bump('${h.id}')">${full?'✓':`<span class="count">${h.count}</span>`}</button>
+      <button class="tick ${full?'full':''} ${over?'over':''}" onclick="bump('${h.id}')">${tickInner}</button>
       <div class="habit-body">
         <div class="habit-name" onclick="editHabitName('${h.id}',this)">${esc(h.name)}</div>
-        <div class="habit-sub">${h.count} of <span class="edit-target" onclick="editHabitTarget('${h.id}',this)">${h.target}</span> this week</div>
+        <div class="habit-sub">${h.count} of <span class="edit-target" onclick="editHabitTarget('${h.id}',this)">${h.target}</span> this week${over?' · over target':''}</div>
         <div class="dots">${dots}</div>
       </div>
       <button class="minus" onclick="unbump('${h.id}')" title="undo one">−</button>
