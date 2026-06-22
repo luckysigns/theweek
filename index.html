@@ -247,6 +247,18 @@ async function loadAll(){
       state.habits=data||[];
     }
   } else { state.weekStart=fromISODate(meta.week_start); }
+
+  // One-time cleanup: remove duplicate habits (same name), keep earliest created
+  const seen=new Set(); const dupeIds=[];
+  for(const h of state.habits){
+    const key=h.name.trim().toLowerCase();
+    if(seen.has(key)) dupeIds.push(h.id); else seen.add(key);
+  }
+  if(dupeIds.length){
+    await sb.from('wt_habits').delete().in('id',dupeIds);
+    state.habits=state.habits.filter(h=>!dupeIds.includes(h.id));
+  }
+
   await rollover();
 }
 
@@ -401,14 +413,24 @@ function show(view){
   document.getElementById(view).classList.remove('hidden');
 }
 
+let loadStarted=false;
+async function startApp(session){
+  if(loadStarted) return;
+  loadStarted=true;
+  user=session.user;
+  show('appView');
+  await loadAll();
+  render();
+}
+
 async function boot(){
   const { data:{ session } }=await sb.auth.getSession();
-  if(session){ user=session.user; show('appView'); await loadAll(); render(); }
+  if(session){ await startApp(session); }
   else { show('authView'); }
 }
 
 sb.auth.onAuthStateChange((_e, session)=>{
-  if(session && !user){ user=session.user; show('appView'); loadAll().then(render); }
+  if(session){ startApp(session); }
 });
 
 document.getElementById('hName').addEventListener('keydown',e=>{ if(e.key==='Enter')window.addHabit(); });
